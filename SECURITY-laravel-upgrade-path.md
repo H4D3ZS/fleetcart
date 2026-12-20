@@ -19,7 +19,7 @@ releases will be published for it. There is no patched 8.x for any advisory belo
 Severity **critical**, CVSS **9.2**. Vulnerable range `< 10.50.4`; first patched **10.50.4**.
 
 v8.83.27 is inside that range. This is a public-internet, actively pushed e-commerce application, so
-treat it as a live authentication-bypass exposure, not a theoretical one.
+treat it as a live authentication-bypass exposure, not a theoretical one. Reachability is confirmed below: the `api` guard uses the `token` driver.
 
 An earlier automated pass rated this group "high" and proposed a lockfile bump to 12.74.0. Independent
 verification **contradicted** that: the lock is 8.83.27 (not 10.x/12.x as assumed), which puts it
@@ -66,9 +66,18 @@ framework is upgraded, reject such requests before they reach `TokenGuard`:
 - Equivalently, enforce it at the edge in nginx or the WAF for the API path.
 
 This is a mitigation, not a fix, and it must be verified against the advisory's reproduction before it
-is relied on. Confirm first whether the `api` guard in `config/auth.php` actually uses the `token`
-driver; if the application does not use TokenGuard at all, the critical advisory may not be reachable
-here, which would change the urgency and should be checked before any emergency change window.
+is relied on.
+
+**Reachability is confirmed.** `config/auth.php` defines:
+
+```php
+        'api' => [
+            'driver' => 'token',
+        ],
+```
+
+The `token` driver *is* `TokenGuard`. The critical advisory is therefore reachable in this
+application, not hypothetical, and the urgency is real.
 
 ## Also on this repository
 
@@ -83,8 +92,11 @@ Verified: all 24 advisory IDs, severities, CVSS scores, ranges and patched versi
 Database); the locked framework version and PHP constraint (`composer.lock`, `composer.json`); Laravel's
 published PHP requirements per major.
 
+Also verified: the `api` guard uses the `token` driver in `config/auth.php`, so `TokenGuard` is
+reachable here.
+
 **Not verified:** nothing was built, installed or executed against this repository — no PHP toolchain
 or database was provisioned. The interim mitigation is reasoned from the advisory text, not from a
-reproduction. The reachability of `TokenGuard` was not confirmed in code.
+reproduction, and no exploit was attempted.
 
 **Do not merge as a fix.** This branch changes no dependency.
